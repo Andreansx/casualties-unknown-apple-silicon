@@ -80,11 +80,14 @@ power than the translated Path-1 build** (winning on *both* CPU and GPU). The en
 build is now reproducible in **one command** - [`tools/port.sh`](tools/port.sh).
 → [The native port](#the-native-port-path-23---the-impressive-one)
 
-**Latest milestone (2026-07):** the current target is the **7.0 Steam demo** (65 shaders), and
-it is fully ported - 65/65 Metal, one-command build, gameplay power re-measured. The old
-"hand-authored shader tail" is **retired**: all 25 custom graphs now convert automatically. See
-[`docs/port-7.0.md`](docs/port-7.0.md) for the 7.0 write-up; 8.0 / the full release are expected
-to be pure re-runs of `tools/port.sh`.
+**Latest milestone (2026-12):** the **full 1.0 release works too** - a plain re-run of
+`tools/port.sh`: **68/68 shaders Metal** (the 3 new custom graphs convert automatically),
+user-confirmed in gameplay. Steamworks is a soft dependency: the game runs without Steam, just
+without achievements. See [`docs/port-1.0.md`](docs/port-1.0.md).
+
+Before that, the **7.0 Steam demo** (65 shaders) was fully ported - one-command build, gameplay
+power re-measured, and the old "hand-authored shader tail" **retired**: every custom graph now
+converts automatically. See [`docs/port-7.0.md`](docs/port-7.0.md).
 
 **Also in progress - online multiplayer on the native port.** The community co-op mod
 [**Casualties: Together**](https://github.com/creaturefeaturelarry/casualties-together) (KrokMP,
@@ -276,6 +279,10 @@ rewrites `settings.json` on exit, so **quit it before editing** (the tool refuse
 self-verifies:
 
 ```bash
+# full 1.0 release
+tools/port.sh --win CasualtiesUnknownv1.0 \
+              --out ~/Applications/Casualties.Unknown.v1.0.macOS.arm64.Metal.Native.app
+# 7.0 demo
 tools/port.sh --win ~/Games/CU_demo_7 \
               --out ~/Applications/Casualties.Unknown.Demo.v7.0.macOS.arm64.Metal.Native.app
 ```
@@ -585,9 +592,9 @@ NEON `lib_burst_generated.dylib` is **regenerable**: these are stock packages, s
       −4%. Profile with `tools/powerprof/` (the tool that caught the 37 W vsync bug).
       The older "native uses 2.5× the GPU for the same frame" framing was a **menu artifact and is
       retracted** - in gameplay native's GPU is *lower* than D3DMetal's.
-- [ ] **DRM check on the retail build.** Demo scan is clean: no Steamworks/license/activation/
-      tamper/checksum strings and no network endpoints in `Assembly-CSharp.dll` (the only
-      `UnityWebRequest` use is `UnityWebRequestMultimedia` for the local `custommusic/` feature).
+- [x] **DRM check on the retail build (1.0).** No SteamStub wrapper (no `.bind` section in the exe).
+      Steamworks.NET is used only for achievements: `SteamManager.Awake` just logs when
+      `SteamAPI.Init` fails - no `RestartAppIfNecessary`, no quit. Nothing to circumvent.
 - [ ] Visual QA sweep of the 7.0 converted effects (esp. the 5 new graphs + the 2 rebuilt post-fx)
       across all gameplay states - the one step that still needs a human at an unlocked Mac.
 
@@ -603,9 +610,9 @@ Guardrails that keep it defensible:
 - **No Unity runtime redistribution.** The user installs Unity 2022.3.62f3 + Mac Build Support and
   builds the empty player locally - under their own Unity license, never shipped from this repo.
 - **Bring-your-own-copy.** The scripts point at the user's own installed game files.
-- **DRM check on release.** The demo has no Steam DRM/license stub; if the retail build is DRM-free
-  too there is no protection measure to circumvent. If it wraps with Steam DRM, running outside
-  that wrapper raises anti-circumvention concerns (US DMCA §1201) - re-evaluate then.
+- **DRM check on release - done.** Neither the demo nor the 1.0 retail build has a Steam DRM
+  wrapper or license stub, so there is no protection measure to circumvent. If a future update adds
+  one, running outside that wrapper raises anti-circumvention concerns (US DMCA §1201) - re-evaluate then.
 
 Favorable footing (EU / Poland): Software Directive 2009/24/EC Art. 5(1) (lawful acquirer may adapt
 for intended use) and Art. 6 (RE for interoperability). US interop precedent: *Sony v. Connectix*,
@@ -629,6 +636,7 @@ is worth a shot.
 | `tools/hlslcc/` | Builds Unity's own HLSLcc DXBC→MSL translator + CLI. |
 | `tools/harvest/` | Path 3-lite: `DYLD_INSERT_LIBRARIES` shim that dumps D3DMetal's runtime metallibs. |
 | `tools/powerprof/` | Metal frame profiler shim (render passes / draws / GPU-ms as JSONL) - cracked both the 37 W bug and the invisible-player bug. |
+| `docs/port-1.0.md` | The full 1.0 release: triage vs 7.0, Steam as a soft dependency, the version-read fix. |
 | `docs/port-7.0.md` | The 7.0 Steam-demo port: one-command build, retired shader tail, traps, gameplay findings. |
 | `docs/native-shader-harvest.md` | Full write-up of the shader recovery (Path 3-lite; historical). |
 | `ROADMAP.md` | Living tracker: every path, task, and dead end, in detail. |

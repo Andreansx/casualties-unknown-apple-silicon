@@ -8,6 +8,7 @@
 # 5.1 port, parameterised so the 7.0 demo (and 8.0, and 1.0) is a single invocation.
 #
 #   ./port.sh --win ~/Games/CU_demo_7 --out ~/Applications/Casualties.Unknown.Demo.v7.0.macOS.arm64.Metal.Native.app
+#   ./port.sh --win CasualtiesUnknownv1.0 --out ~/Applications/Casualties.Unknown.v1.0.macOS.arm64.Metal.Native.app   (full release, docs/port-1.0.md)
 #
 # Steps (each is a documented fix - see ROADMAP.md "Native runtime fixes" + docs/port-7.0.md):
 #   1. transplant   Windows Data -> stock macOS ARM64 Unity player (donor), x86 plugins dropped
@@ -187,7 +188,15 @@ if [ "$DO_RENAME" = 1 ]; then
   # project, whose default is "1.0", so without this the game's own beta banner renders
   # "This is a beta build (1.0)" while the Windows/D3DMetal build correctly says 7.0.1.
   # Source of truth = the GAME's ggm, so this tracks the real version across releases.
-  GAME_VER="$(strings -a "$WIN_DATA/globalgamemanagers" \
+  # Read PlayerSettings.bundleVersion via UnityPy. The old `strings | grep` missed the 1.0
+  # release: strings' default minimum length is 4, and "1.0" is 3 chars (7.0.1 was 5).
+  GAME_VER="$("$PY" -I -c '
+import sys, UnityPy
+for o in UnityPy.load(sys.argv[1]).objects:
+    if o.type.name == "PlayerSettings":
+        print(o.read_typetree().get("bundleVersion", "")); break
+' "$WIN_DATA/globalgamemanagers" 2>/dev/null | tail -1 || true)"
+  [ -n "$GAME_VER" ] || GAME_VER="$(strings -a -n 3 "$WIN_DATA/globalgamemanagers" \
               | grep -m1 -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' || true)"
   if [ -n "$GAME_VER" ]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $GAME_VER" "$PLIST" 2>/dev/null || true

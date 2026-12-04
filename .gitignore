@@ -2,6 +2,8 @@
 # Copyrighted game content + ~300 MB of binaries. Kept locally only.
 CasualtiesUnknownDemo/
 CasualtiesUnknown/
+CasualtiesUnknownv*/
+*.tar
 casualties-together/
 # The co-op mod payload (NexusMods download) + the Windows BepInEx it ships with.
 # Third-party binaries, no redistribution license - adapt the user's own copy in place.
